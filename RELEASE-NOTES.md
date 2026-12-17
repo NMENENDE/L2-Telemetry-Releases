@@ -3,3 +3,5 @@ Captura real integrada al launcher medieval. Actualizaciones al iniciar; skills 
 0.15.7 corrige los archivos binarios de OCR incompletos del primer paquete. La compilación verifica tamaños y SHA256 del runtime antes de generar el instalador.
 
 0.15.8 conserva también el acceso directo de Belegost apuntando a la instalación con actualizaciones automáticas.
+
+0.15.9: Reanudar vuelve a iniciar el motor si se cerró. Reconexión limitada ante salidas inesperadas, aviso de estado real y registro de diagnóstico del motor.
