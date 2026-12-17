@@ -102,6 +102,7 @@ namespace L2Telemetry {
   }
  }
  public class Session {
+ public LifeReading Life {get;set;}
  public string[] PartyMembers {get;set;} public string PartyAt {get;set;}
  public double ObservedSeconds {get;set;}
   public string LastSourceAt {get;set;} public string Id {get;set;} public string Player {get;set;} public string Started {get;set;} public string Ended {get;set;} public int ProcessId {get;set;} public string State {get;set;} public List<GameEvent> Events {get;set;} public WalletLedger Wallet {get;set;} public int Gaps {get;set;} public int Frames {get;set;} public string OcrLanguage {get;set;} public string Accuracy {get;set;}
