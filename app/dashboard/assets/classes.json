@@ -1,0 +1,224 @@
+{
+  "source": "https://legacy-lineage2.com/Knowledge/subclasses_2.html",
+  "complete": true,
+  "scope": "31 classic second professions; Kamael excluded per user; server-specific availability not independently verified",
+  "classes": [
+    {
+      "id": "dark-avenger",
+      "name": "Dark Avenger",
+      "race": "Human",
+      "portrait": "assets/portraits/dark-avenger.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "paladin",
+      "name": "Paladin",
+      "race": "Human",
+      "portrait": "assets/portraits/paladin.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "treasure-hunter",
+      "name": "Treasure Hunter",
+      "race": "Human",
+      "portrait": "assets/portraits/treasure-hunter.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "hawkeye",
+      "name": "Hawkeye",
+      "race": "Human",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "warlock",
+      "name": "Warlock",
+      "race": "Human",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "sorcerer",
+      "name": "Sorcerer",
+      "race": "Human",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "necromancer",
+      "name": "Necromancer",
+      "race": "Human",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "warlord",
+      "name": "Warlord",
+      "race": "Human",
+      "portrait": "assets/portraits/warlord.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "gladiator",
+      "name": "Gladiator",
+      "race": "Human",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "bishop",
+      "name": "Bishop",
+      "race": "Human",
+      "portrait": "assets/portraits/bishop.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "prophet",
+      "name": "Prophet",
+      "race": "Human",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "temple-knight",
+      "name": "Temple Knight",
+      "race": "Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "swordsinger",
+      "name": "Swordsinger",
+      "race": "Elf",
+      "portrait": "assets/portraits/swordsinger.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "plainswalker",
+      "name": "Plainswalker",
+      "race": "Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "silver-ranger",
+      "name": "Silver Ranger",
+      "race": "Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "elemental-summoner",
+      "name": "Elemental Summoner",
+      "race": "Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "spellsinger",
+      "name": "Spellsinger",
+      "race": "Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "elven-elder",
+      "name": "Elven Elder",
+      "race": "Elf",
+      "portrait": "assets/portraits/elven-elder.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "shillien-knight",
+      "name": "Shillien Knight",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "bladedancer",
+      "name": "Bladedancer",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "abyss-walker",
+      "name": "Abyss Walker",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "phantom-ranger",
+      "name": "Phantom Ranger",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "phantom-summoner",
+      "name": "Phantom Summoner",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "spellhowler",
+      "name": "Spellhowler",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "shillien-elder",
+      "name": "Shillien Elder",
+      "race": "Dark Elf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "destroyer",
+      "name": "Destroyer",
+      "race": "Orc",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "tyrant",
+      "name": "Tyrant",
+      "race": "Orc",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "overlord",
+      "name": "Overlord",
+      "race": "Orc",
+      "portrait": "assets/portraits/overlord.webp",
+      "portraitStatus": "custom"
+    },
+    {
+      "id": "warcryer",
+      "name": "Warcryer",
+      "race": "Orc",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "warsmith",
+      "name": "Warsmith",
+      "race": "Dwarf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    },
+    {
+      "id": "bounty-hunter",
+      "name": "Bounty Hunter",
+      "race": "Dwarf",
+      "portrait": null,
+      "portraitStatus": "pending"
+    }
+  ]
+}

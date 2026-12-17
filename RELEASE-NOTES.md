@@ -1,0 +1,1 @@
+Captura real integrada al launcher medieval. Actualizaciones al iniciar; skills y Combat Pulse; lectura de party independiente de la cola AOE. Historial fuera de la carpeta de instalación. Lecturas OCR provisionales: validación de party y AOE en vivo pendiente.

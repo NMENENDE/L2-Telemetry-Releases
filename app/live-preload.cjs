@@ -1,0 +1,1 @@
+const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('l2Live',{onSnapshot:callback=>ipcRenderer.on('capture:snapshot',(_event,data)=>callback(data)),pause:value=>ipcRenderer.send('capture:pause',Boolean(value))});

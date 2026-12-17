@@ -1,0 +1,209 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L2 Telemetry Pro</title><style>
+*{box-sizing:border-box}body{margin:0;background:repeating-linear-gradient(135deg,#080d16 0 3px,#0a111c 3px 6px);color:#eaf4ff;font:clamp(11px,1.15vw,19px) Arial,sans-serif}#app{height:100vh;padding:1vw;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:1vh}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:.6vw}h1,h2,p{margin:0}h1{font-size:2.2em;font-style:italic;letter-spacing:.05em}small{color:#8ca6bf}button{cursor:pointer;color:#eaf4ff;background:linear-gradient(#14253b,#070e18);border:1px solid #407a9c;border-radius:8px;padding:.7em;font-weight:bold}button.active{border-color:#38d9ef;box-shadow:inset 0 0 12px #246bff66,0 0 8px #38d9ef55}nav button{flex:1}.panel{min-width:0;min-height:0;border:1px solid #42728e;border-radius:9px;background:linear-gradient(145deg,#101f3c88,#030711 65%);padding:.65vw;box-shadow:inset 0 0 12px #246bff22}h2{font-size:1em;font-style:italic;border-bottom:1px solid #246bff;padding-bottom:.4em;margin-bottom:.5em}.cast{display:flex;gap:.35vw;margin-bottom:.5em}.cast i{flex:1;height:3.4vh;border-radius:4px;background:#172536}.cast i.on{background:var(--c);box-shadow:0 0 7px var(--c)}main{min-height:0;overflow:hidden}.principal{height:100%;display:grid;grid-template-columns:26% 42% 1fr;gap:.7vw}.hero{display:flex;flex-direction:column;gap:.5em}.portrait{flex:1;min-height:0;display:grid;place-items:center;background:radial-gradient(#203e63,#07101d);border-radius:6px;color:#8ba9cb;font-size:3em}.middle{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.7vw}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:.6vw}.metric strong{display:block;font-size:2em;font-style:italic;color:#38d9ef}.metric.red strong{color:#ff526b}.chart{display:flex;flex-direction:column}.chart svg{width:100%;flex:1;min-height:0}.party{display:flex;flex-direction:column;gap:.3vh}.member{flex:1;min-height:0;display:grid;grid-template-columns:38% 1fr;align-items:center;gap:.4em;border-bottom:1px solid #20354b}.member b,.member small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{display:grid;grid-template-columns:2em 1fr 3em;gap:.3em;align-items:center;font-size:.8em;margin:.15em 0}.track{height:.65em;background:#263449;border-radius:8px;overflow:hidden}.fill{height:100%;border-radius:8px}.other{height:100%;overflow:auto}.table{width:100%;border-collapse:collapse}.table td,.table th{padding:.6em;text-align:left;border-bottom:1px solid #29435b}footer{font-size:.8em;color:#8ca6bf}#status{color:#38d9ef}
+.middle{grid-template-rows:minmax(0,1fr) minmax(0,1.2fr)}.pulse{display:flex;flex-direction:column;align-items:stretch;border-color:var(--pulse);box-shadow:inset 0 0 22px #246bff22}.pulse svg{width:100%;flex:1;min-height:0}.pulse strong{text-align:center;color:var(--pulse);letter-spacing:.12em;padding:.35em}.pulse h2{color:var(--pulse)}#skill{color:#38d9ef;letter-spacing:.08em;font-variant-numeric:tabular-nums}header h1{font-family:Georgia,serif;letter-spacing:.08em;text-shadow:0 0 12px #246bff88}header{border-bottom:1px solid #6986a8;padding-bottom:.5em} .panel{border-color:#607b9a;box-shadow:inset 0 0 0 2px #0b1425,inset 0 0 12px #246bff22}nav button{font-family:Georgia,serif;border-color:#607b9a}header small{letter-spacing:.08em}button.active{border-color:#38d9ef}</style><div id="app"><header><div><h1>L2 TELEMETRY PRO</h1><small>CARMINE · ADVANCED PERFORMANCE ENGINEERING · BY BELEGOST</small></div><div><span id="status">LIVE · ESPERANDO CAPTURA</span>　<span id="clock">00:00:00</span>　<small>v0.15.6 LIVE local</small></div></header><section class="panel"><div class="cast" id="cast"></div><b>SKILL ACTIVA　<span id="skill">Sin datos</span></b></section><main id="main"></main><nav id="nav"></nav><footer><span id="foot">Captura real pendiente de integración</span><button id="start">Modo simulación</button><button id="stop" disabled>Finalizar sesión</button><span>Latencia: —</span></footer></div><script src="./activity-model.js"></script><script>
+// Telemetría: entrada de captura local aislada mediante preload.
+class Telemetry {
+  constructor(){this.reset()}
+  reset(){this.started=Date.now();this.seen=new Set();this.events=[];this.head=0;this.lastTime=-Infinity;this.drops=new Map();this.members=new Set();this.damageOut=0;this.damageIn=0;this.adena=0;this.exp=0}
+  setParty(ids){if(!Array.isArray(ids)||ids.length>9)throw Error('Party inválida');this.members=new Set(ids)}
+  ingest(e){
+    if(!e||typeof e.id!=='string'||!e.id||this.seen.has(e.id)||!Number.isFinite(e.time)||!Number.isFinite(e.amount)||e.amount<0)return false;
+    if(!['damageOut','damageIn','drop','adena','exp'].includes(e.type))return false;
+    if(e.type==='drop'&&(!this.members.has(e.actor)||typeof e.item!=='string'||!e.item.trim()||!Number.isSafeInteger(e.amount)))return false;
+    this.seen.add(e.id);if(e.type==='damageOut'||e.type==='damageIn'){this.events.push({time:e.time,type:e.type,amount:e.amount});if(e.time<this.lastTime){this.events=this.events.slice(this.head).sort((a,b)=>a.time-b.time);this.head=0}this.lastTime=Math.max(this.lastTime,e.time)}
+    if(e.type==='drop')this.drops.set(e.item,(this.drops.get(e.item)||0)+e.amount);else this[e.type]+=e.amount;
+    return true;
+  }
+  snapshot(now=Date.now(),windowMs=60000){
+    windowMs=Math.max(1,Math.min(60000,windowMs));while(this.head<this.events.length&&this.events[this.head].time<=now-60000)this.head++;if(this.head>1024&&this.head*2>=this.events.length){this.events=this.events.slice(this.head);this.head=0}let out=0,inc=0;for(let i=this.head;i<this.events.length;i++){const e=this.events[i];if(e.time>now)break;if(e.time<=now-windowMs)continue;if(e.type==='damageOut')out+=e.amount;else inc+=e.amount}
+    const seconds=Math.max(1,Math.min(windowMs,now-this.started)/1000);
+    const rate=type=>(type==='damageOut'?out:inc)/seconds;
+    return {elapsedMs:Math.max(0,now-this.started),dps:rate('damageOut'),dtps:rate('damageIn'),damageOut:this.damageOut,damageIn:this.damageIn,adena:this.adena,exp:this.exp,drops:Object.fromEntries(this.drops)};
+  }
+}
+
+const VITAL_ORDER=Object.freeze(['CP','HP','MP']);
+function sessionMetrics(s){
+ const hours=s.elapsedMs/3600000;
+ const seconds=s.elapsedMs/1000;
+ const rate=(n,d)=>d>0&&Number.isFinite(n)?n/d:null;
+ return {dps:rate(s.damageOut,seconds),dtps:rate(s.damageIn,seconds),adenaHour:rate(s.adena,hours),expHour:rate(s.exp,hours),elapsedMs:s.elapsedMs};
+}
+function compareSessions(current,previous){
+ const a=sessionMetrics(current),b=previous?sessionMetrics(previous):{};
+ return Object.fromEntries(['dps','dtps','adenaHour','expHour'].map(key=>{
+ const value=a[key],baseline=b[key];
+ return [key,{value,baseline:baseline??null,changePct:Number.isFinite(value)&&Number.isFinite(baseline)&&baseline>0?(value-baseline)/baseline*100:null}];
+ }));
+}
+function normalizeVitals(raw={}){
+ return VITAL_ORDER.map(key=>{
+ const v=raw[key];
+ return {key,current:Number.isFinite(v?.current)&&v.current>=0?v.current:null,max:Number.isFinite(v?.max)&&v.max>0?v.max:null};
+ });
+}
+
+const KEY='l2telemetry.sessions.v1';
+function createHistory(storage){
+ function read(){const raw=storage.getItem(KEY);if(raw===null)return [];const rows=JSON.parse(raw);if(!Array.isArray(rows))throw Error('Historial inválido');return rows}
+ return {
+ list(mode='REAL',character=null,className=null){return read().filter(s=>s.mode===mode&&(!character||s.character===character)&&(!className||s.party?.[0]?.className===className)).sort((a,b)=>b.endedAt-a.endedAt)},
+ save(snapshot,{id,mode,character,endedAt=Date.now()}){
+ if(!id||!character||!['REAL','SIMULACIÓN'].includes(mode)||!Number.isFinite(snapshot.elapsedMs)||snapshot.elapsedMs<0)throw Error('Sesión inválida');
+ const rows=read();const row={...snapshot,id,mode,character,endedAt};
+ storage.setItem(KEY,JSON.stringify([...rows.filter(s=>s.id!==id),row]));return row;
+ },
+ remove(id){storage.setItem(KEY,JSON.stringify(read().filter(s=>s.id!==id)))},
+ export(){return JSON.stringify(read(),null,2)}
+ };
+}
+
+// Entrada normalizada de observaciones de captura; no realiza OCR ni lee el juego.
+class PartyTracker {
+ constructor(engine){this.engine=engine;this.members=[];this.last=-Infinity}
+ update(observation){
+ if(!observation||!Number.isFinite(observation.time)||observation.time<=this.last||!Array.isArray(observation.members)||observation.members.length>9)return false;
+ const rows=observation.members;
+ if(rows.some(m=>!m||typeof m.name!=='string'||!m.name.trim())||new Set(rows.map(m=>m.name)).size!==rows.length)return false;
+ if(!observation.complete||!rows.length||typeof observation.localName!=='string'||!rows.some(m=>m.name===observation.localName))return false;
+ this.members=[rows.find(m=>m.name===observation.localName),...rows.filter(m=>m.name!==observation.localName)].map(m=>({name:m.name,className:m.className||'Detectando',vitals:m.vitals??{}}));
+ this.engine.setParty(this.members.map(m=>m.name));this.last=observation.time;return true;
+ }
+ snapshot(){return this.members.slice()}
+}
+
+// Datos exclusivamente ficticios; no interactúa con el cliente.
+
+function startSimulation(engine,onFrame,{interval=500,seed=42,profile={name:'BELEGOST',className:'Warlord'}}={}){
+ let state=seed>>>0,seq=0;
+ const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const names=[profile.name,'Demo Aster','Demo Lumen','Demo Sylvan','Demo Raven','Demo Darius','Demo Elaria','Demo Grum'];
+ const classes=[profile.className,'Paladin','Bishop','Swordsinger','Treasure Hunter','Dark Avenger','Elven Elder','Overlord'];
+ engine.reset();const tracker=new PartyTracker(engine);tracker.update({time:Date.now()-1,complete:true,localName:profile.name,members:names.map((name,i)=>({name,className:classes[i]}))});
+ const started=Date.now(); const seqPhase=t=>Math.floor((t-started)/1000)%55;
+ const tick=()=>{
+ const time=Date.now();
+ const emit=(type,amount,extra={})=>engine.ingest({id:'sim-'+(++seq),time,type,amount,...extra});
+ if(seqPhase(time)>=5 && !(seqPhase(time)>=32&&seqPhase(time)<38)){emit('damageOut',Math.floor(rand()*2500));emit('damageIn',Math.floor(rand()*500));}
+ if(rand()<.3)emit('drop',1+Math.floor(rand()*4),{actor:names[Math.floor(rand()*names.length)],item:['Steel','Coal','Iron Ore'][Math.floor(rand()*3)]});
+ if(rand()<.4){emit('adena',Math.floor(rand()*10000));emit('exp',Math.floor(rand()*30000))}
+ const party=names.slice(0,seqPhase(time)>=20&&seqPhase(time)<30?7:8).map((name,i)=>({name,className:classes[i],vitals:Object.fromEntries(['CP','HP','MP'].map(key=>[key,{current:Math.floor(60+rand()*40),max:100}]))}));
+ const phase=seqPhase(time); const hp=phase<5?100:phase<25?75:phase<32?8:phase<38?0:phase<43?30:85;
+ party[0].vitals.HP.current=hp;
+ tracker.update({time,complete:true,localName:profile.name,members:party});
+ onFrame({combatState:phase<5?'idle':phase<25?'combat':phase<32?'critical':phase<38?'dead':phase<43?'revive':'combat',mode:'SIMULACIÓN',party:tracker.snapshot(),...engine.snapshot(time)});
+ };
+ const timer=setInterval(tick,interval);tick();return ()=>clearInterval(timer);
+}
+
+
+
+
+
+
+
+
+
+const $=id=>document.getElementById(id), engine=new Telemetry(), history=createHistory(localStorage);
+const tabs=['Principal','Drop & Spoil','Apoyo','Adena / EXP','Rendimiento','Historial'];
+let tab=tabs[0],frame=null,stop=null,series=[],sessionId=null,previous=null;
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const portraitIds=new Set(["warlord","paladin","bishop","swordsinger","treasure-hunter","dark-avenger","elven-elder","overlord"]);
+const portrait=(name,hero=false)=>{const id=String(name??'').toLowerCase().trim().replace(/\s+/g,'-');return portraitIds.has(id)?'<img alt="'+esc(name)+'" src="./assets/portraits/'+id+'.webp" style="'+(hero?'width:100%;height:100%;min-height:0;object-fit:contain;':'width:3em;height:3.6em;object-fit:contain;flex-shrink:0;')+'" />':''};
+const fmt=v=>Number.isFinite(v)?Math.round(v).toLocaleString('es-AR'):'—';
+const clock=ms=>new Date(Math.max(0,ms)).toISOString().slice(11,19);
+const bars=p=>normalizeVitals(p?.vitals).map(({key,current,max},i)=>{const pct=current!==null&&max?Math.max(0,Math.min(100,current/max*100)):null;return '<div class="bar"><span>'+key+'</span><div class="track"><div class="fill" style="width:'+(pct??0)+'%;background:'+['#eac638','#ff526b','#3289ff'][i]+'"></div></div><span>'+fmt(pct)+(pct===null?'':'%')+'</span></div>'}).join('');
+const metric=(name,value,red=false)=>'<div class="panel metric '+(red?'red':'')+'">'+name+'<strong>'+fmt(value)+'</strong></div>';
+function pulse(f){
+ const states={waiting:['#71869d','ESPERANDO DATOS REALES'],idle:['#71869d','FUERA DE COMBATE'],combat:['#38d9ef','COMBATE ACTIVO'],critical:['#ffb52e','VIDA CRÍTICA'],dead:['#ff304c','PERSONAJE MUERTO'],revive:['#36e28a','RESUCITADO'],heal:['#36e28a','CURACIÓN RECIBIDA'],unknown:['#71869d','CONFIRMANDO ESTADO']};
+ const state=stop?f.combatState??'idle':'waiting', [color,label]=states[state]??states.idle;
+ const flat=['dead','idle','waiting','unknown'].includes(state);const amplitude=12+43*(f.activity??.5);
+ const wave=flat?'M0 65 H600':Array.from({length:state==='critical'?5:3},(_,i)=>{const w=600/(state==='critical'?5:3),x=i*w;return 'M'+x+' 65 h'+w*.25+' l'+w*.08+' -8 l'+w*.07+' 16 l'+w*.09+' -'+amplitude+' l'+w*.09+' '+(amplitude*1.6)+' l'+w*.12+' -35 H'+(x+w)}).join(' ');
+ return '<section class="panel pulse" style="--pulse:'+color+'"><h2>COMBAT PULSE</h2><svg viewBox="0 0 600 130" preserveAspectRatio="none"><defs><pattern id="pulsegrid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0 H0 V25" fill="none" stroke="#29435b" opacity=".5"/></pattern></defs><rect width="600" height="130" fill="url(#pulsegrid)"/><path d="'+wave+'" fill="none" stroke="'+color+'" stroke-width="9" opacity=".12"/><path d="'+wave+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>'+(flat?'':'<circle r="4" cy="65" fill="'+color+'"><animate attributeName="cx" from="0" to="600" dur="0.48s" repeatCount="indefinite"/></circle>')+'</svg><strong>'+label+'</strong></section>';
+}
+function chart(){const max=Math.max(1,...series.flatMap(s=>[s.dps,s.dtps]));const path=k=>series.map((s,i)=>((i/119)*600).toFixed(1)+','+(180-170*s[k]/max).toFixed(1)).join(' ');return '<svg viewBox="0 0 600 190" preserveAspectRatio="none">'+[20,60,100,140,180].map(y=>'<path d="M0 '+y+' H600" stroke="#29435b" stroke-dasharray="4 4"/>').join('')+'<polyline points="'+path('dps')+'" stroke="#38d9ef" stroke-width="3" fill="none"/><polyline points="'+path('dtps')+'" stroke="#ff526b" stroke-width="3" fill="none"/></svg><small>Azul: DPS infligido · Rojo: DPS recibido · escala máxima '+fmt(max)+'</small>'}
+let demoRun=0;
+let layoutKey='',pulseKey='';
+const setText=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v};
+function refreshPrincipal(f,main){
+ const key=JSON.stringify([(f.party??[]).map(m=>[m.name,m.className]),f.partyPending]);
+ if(!main.querySelector('.principal')||layoutKey!==key){layoutKey=key;return false}
+ const state=stop?f.combatState??'idle':'waiting';
+ const pulseId=state+':'+Math.round((f.activity??0)*10);if(pulseKey!==pulseId){main.querySelector('.pulse').outerHTML=pulse(f);pulseKey=pulseId}
+ const hero=main.querySelector('.portrait');hero.style.filter=state==='dead'?'grayscale(1)':'';hero.style.outline=state==='dead'?'2px solid #ff304c':'';
+ [main.querySelector('.hero'),...main.querySelectorAll('.member')].forEach((g,i)=>{const v=normalizeVitals(f.party?.[i]?.vitals);g.querySelectorAll('.bar').forEach((bar,j)=>{const {current,max}=v[j];const pct=current!==null&&max?Math.max(0,Math.min(100,current/max*100)):null;const fill=bar.querySelector('.fill');const width=(pct??0)+'%';if(fill.style.width!==width)fill.style.width=width;setText(bar.lastElementChild,fmt(pct)+(pct===null?'':'%'))})});
+ const max=Math.max(1,...series.flatMap(s=>[s.dps,s.dtps]));
+ main.querySelectorAll('.chart polyline').forEach((el,i)=>{const k=i?'dtps':'dps';el.setAttribute('points',series.map((s,j)=>((j/119)*600).toFixed(1)+','+(180-170*s[k]/max).toFixed(1)).join(' '))});
+ setText(main.querySelector('.chart small'),'Azul: DPS infligido · Rojo: DPS recibido · escala máxima '+fmt(max));return true;
+}
+function render(){
+ const f=frame??{},p=f.party?.[0],main=$('main');
+ $('clock').textContent=clock(f.elapsedMs??0);
+ if(tab==='Principal'){
+ if(refreshPrincipal(f,main))return;
+ pulseKey=(stop?f.combatState??'idle':'waiting')+':'+Math.round((f.activity??0)*10);
+ main.innerHTML='<div class="principal"><section class="panel hero"><h2>PERSONAJE PRINCIPAL</h2><div class="portrait" style="overflow:hidden;'+(stop&&f.combatState==='dead'?'filter:grayscale(1);outline:2px solid #ff304c;':'')+'">'+portrait(p?.className,true)+'</div><h1>'+esc(p?.name??'Detectando')+'</h1><small>'+esc(p?.className??'Detectando')+'</small>'+bars(p)+'</section><div class="middle">'+pulse(f)+'<section class="panel chart"><h2>TELEMETRÍA DE COMBATE · 60 S</h2>'+chart()+'</section></div><section class="panel party"><h2>PARTY · '+(f.party?.length??0)+'/9'+(f.partyPending?' · VERIFICANDO':'')+'</h2>'+Array.from({length:8},(_,i)=>{const m=f.party?.[i+1];return '<div class="member"><div style="display:flex;align-items:center;gap:.3em;min-width:0">'+portrait(m?.className)+'<div style="min-width:0"><b>'+esc(m?.name?.replace(/^Demo /,'')??'Espacio disponible')+'</b><small>'+esc(m?.className)+'</small></div></div><div>'+bars(m)+'</div></div>'}).join('')+'</section></div>';return;
+ }
+ let content='';
+ if(tab==='Drop & Spoil')content='<table class="table"><tr><th>Material</th><th>Cantidad grupal</th></tr>'+Object.entries(f.drops??{}).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+fmt(v)+'</td></tr>').join('')+'</table><small>Desglose por jugador y spoil específico pendientes.</small>';
+ if(tab==='Apoyo')content='<p>Sin datos de curaciones y buffs. Requiere captura validada.</p>';
+ if(tab==='Adena / EXP')content='<div class="metrics">'+metric('ADENA RECOGIDA',f.adena)+metric('ADENA GASTADA',f.adenaOut)+metric('SALDO LEÍDO',f.wallet)+metric('EXP',f.exp)+'</div>';
+ if(tab==='Rendimiento'){const c=frame?compareSessions(frame,previous):{};content='<div class="metrics">'+Object.entries(c).map(([k,v])=>metric(k.toUpperCase(),v.value)+'<small>Variación: '+(v.changePct===null?'—':v.changePct.toFixed(1)+'%')+'</small>').join('')+'</div>'}
+ if(tab==='Historial')content='<table class="table"><tr><th>Fecha</th><th>Personaje</th><th>Modo</th><th>Duración</th><th>Adena</th></tr>'+['REAL','SIMULACIÓN'].flatMap(mode=>history.list(mode)).map(s=>'<tr><td>'+esc(new Date(s.endedAt).toLocaleString('es-AR'))+'</td><td>'+esc(s.character)+'</td><td>'+esc(s.mode)+'</td><td>'+clock(s.elapsedMs)+'</td><td>'+fmt(s.adena)+'</td></tr>').join('')+'</table>';
+ main.innerHTML='<section class="panel other"><h2>'+esc(tab)+'</h2>'+content+'</section>';
+}
+$('cast').innerHTML=Array.from({length:38},(_,i)=>'<i style="--c:'+ (i<13?'#24ef70':i<25?'#ffe036':'#ff3855')+'"></i>').join('');
+
+// Simulación visual: duraciones ilustrativas, no medidas en Carmine.
+const castSkills=[['Whirlwind',1800],['Thunder Storm',2300],['Shock Stomp',1500],['Howl',1100]];
+let castStart=null,castRAF=0,castIndex=0,castLast=-1,castLabel='';
+const castSegments=Array.from($('cast').children);
+function paintCast(now){
+ if(!stop){castRAF=0;return}
+ if(castStart===null)castStart=now;
+ const phase=Math.floor((now-castStart)/1000)%55;
+ const slot=Math.floor((now-castStart)/4000),age=(now-castStart)%4000;
+ const skills=frame?.party?.[0]?.className==='Warlord'?castSkills:frame?.party?.[0]?.className==='Bishop'?[['Heal',1500],['Greater Heal',2200]]:[];
+ const [name,duration]=skills[slot%skills.length]??['',1];
+ const interrupted=slot%5===3,limit=interrupted?duration*.55:duration;
+ const active=skills.length>0&&phase>=5&&!(phase>=32&&phase<38);
+ const casting=active&&age<limit,flash=active&&age>=limit&&age<limit+220;
+ const count=casting?Math.floor(age/duration*castSegments.length):flash?castSegments.length:0;
+ const mode=flash?(interrupted?'interrupted':'complete'):'normal';
+ const key=count+':'+mode;
+ if(key!==castLast){castSegments.forEach((el,i)=>{el.classList.toggle('on',i<count);el.style.background=flash?(interrupted?'#ff3855':'#38d9ef'):''});castLast=key}
+ const label=casting?name+' · '+((duration-age)/1000).toFixed(1)+' s':flash&&interrupted?'Interrumpido':'—';
+ if(label!==castLabel){$('skill').textContent=label;castLabel=label}
+ castRAF=requestAnimationFrame(paintCast);
+}
+function beginCast(){castStart=null;castLast=-1;castLabel='';if(!castRAF)castRAF=requestAnimationFrame(paintCast)}
+function endCast(){cancelAnimationFrame(castRAF);castRAF=0;castSegments.forEach(el=>{el.classList.remove('on');el.style.background=''});$('skill').textContent='—'}
+
+tabs.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{tab=t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));render()};b.classList.toggle('active',t===tab);$('nav').append(b)});
+$('start').onclick=()=>{if(stop)return;series=[];const profile=demoRun++%2===0?{name:'BELEGOST',className:'Warlord'}:{name:'Demo Lumen',className:'Bishop'};if(profile.name==='Demo Lumen')profile.name='Demo Aurora';previous=history.list('SIMULACIÓN',profile.name,profile.className)[0]??null;sessionId=crypto.randomUUID();$('status').textContent='SIMULACIÓN';$('foot').textContent='Datos ficticios · sin conexión al juego';$('start').disabled=true;$('stop').disabled=false;stop=()=>{};beginCast();stop=startSimulation(engine,f=>{frame=f;series.push(f);if(series.length>120)series.shift();const received=performance.now();requestAnimationFrame(()=>{const start=performance.now();render();const end=performance.now();setText(document.querySelector('footer span:last-child'),'UI: '+(end-start).toFixed(2)+' ms · cola: '+(start-received).toFixed(1)+' ms')})},{profile})};
+$('stop').onclick=()=>{if(!stop)return;stop();stop=null;endCast();try{history.save(frame,{id:sessionId,mode:'SIMULACIÓN',character:frame?.party?.[0]?.name})}catch(e){$('foot').textContent='Error al guardar: '+e.message}frame=null;series=[];previous=null;$('status').textContent='LIVE · ESPERANDO CAPTURA';$('foot').textContent='Captura real pendiente de integración';$('start').disabled=false;$('stop').disabled=true;render()};
+render();
+
+let lastVitals={},lastVitalsAt=0;let liveSnapshot=null,livePaused=false,liveLastFrame=-1,liveSession=null;
+let activityStep=LiveActivity.create();
+$('start').disabled=true;$('start').textContent='Captura local';$('stop').disabled=false;$('stop').textContent='Pausar captura';
+$('stop').onclick=()=>{livePaused=!livePaused;window.l2Live.pause(livePaused);$('stop').textContent=livePaused?'Reanudar captura':'Pausar captura'};
+function renderLive(){
+ if(!liveSnapshot)return;const now=Date.now(),s=liveSnapshot.session,p=activityStep(liveSnapshot,now),fresh=p.live;
+ stop=fresh?()=>{}:null;
+ const state=liveSnapshot.partyState;const members=state?.members??(s?.party??[]).map(name=>({name,readingState:'stale',vitals:{}}));const partyPending=!state?.available||members.some(m=>m.readingState!=='confirmed'||now-Date.parse(m.confirmedAt)>8000);
+ if(Object.keys(liveSnapshot.vitals??{}).length){lastVitals=liveSnapshot.vitals;lastVitalsAt=Date.parse(liveSnapshot.sourceAt??liveSnapshot.lastCapture)}
+ const realVitals=fresh?liveSnapshot.vitals??{}:lastVitals;
+ const party=liveSnapshot.player?[{name:liveSnapshot.player,className:liveSnapshot.player==='Belegost'?'Warlord':'Clase sin confirmar',vitals:realVitals},...members.filter(m=>m.name.toLowerCase()!==liveSnapshot.player.toLowerCase()).slice(0,8).map(m=>({name:m.name,className:m.readingState==='confirmed'&&now-Date.parse(m.confirmedAt)<8000?'Clase sin confirmar':'Lectura pendiente',vitals:state?.available&&now-Date.parse(m.vitalsAt)<5000?m.vitals??{}:{}}))]:[];
+ frame={mode:'REAL',party,partyPending,elapsedMs:(s?.observedSeconds??0)*1000,damageOut:s?.damageOut??null,damageIn:s?.damageIn??null,dps:s?.dps??0,dtps:s?.dtps??0,adena:s?.adena??null,adenaOut:s?.adenaOut??null,wallet:s?.wallet??null,exp:s?.exp??null,drops:s?.drops??{},combatState:p.state,activity:p.intensity};
+ if(fresh&&s.frames!==liveLastFrame){series.push(frame);if(series.length>120)series.shift();liveLastFrame=s.frames}
+ $('status').textContent=fresh?'LIVE · CAPTURANDO':livePaused?'LIVE · PAUSADO':liveSnapshot.active&&p.lag>=3000?'PROCESANDO CAPTURAS':'LIVE · PAUSADO · ÚLTIMA LECTURA';
+ const count=p.bar.mode==='casting-unknown'?4:Math.floor(p.bar.progress*castSegments.length);
+ castSegments.forEach((el,i)=>{el.classList.toggle('on',i<count);el.style.background=(p.bar.mode==='used'||p.bar.mode==='casting-unknown')?'#38d9ef':'';el.style.opacity=p.bar.mode==='used'?String(Math.max(.2,1-(now-Date.parse((s?.events??[]).filter(e=>e.Kind==='skill').at(-1)?.At??now))/2600)):''});
+ setText($('skill'),p.bar.label);
+ $('foot').textContent=fresh?'Captura activa · '+(liveSnapshot.queueDepth??0)+' en cola · '+s.gaps+' bloques revisables':(lastVitalsAt?'Última lectura hace '+Math.round((now-lastVitalsAt)/1000)+' s · ':'')+(liveSnapshot.status??'Motor iniciando');
+ setText(document.querySelector('footer span:last-child'),fresh?'Captura → panel: '+Math.round(p.lag)+' ms':'Captura en espera');render();
+}
+window.l2Live?.onSnapshot(data=>{if(data.session?.id!==liveSession){liveSession=data.session?.id;lastVitals={};lastVitalsAt=0;liveLastFrame=-1;series=[];layoutKey='';activityStep=LiveActivity.create()}liveSnapshot=data;renderLive()});setInterval(renderLive,100);
+
+</script></html>

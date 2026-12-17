@@ -1,0 +1,64 @@
+{
+  "name": "l2-telemetry-pro",
+  "version": "0.15.6",
+  "description": "Telemetría visual local para LU4",
+  "main": "app/main.cjs",
+  "author": "Belegost",
+  "private": true,
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "26.0.12",
+    "js-yaml": "4.1.0"
+  },
+  "build": {
+    "appId": "com.belegost.l2telemetrypro",
+    "productName": "L2 Telemetry Pro",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "native-runtime",
+        "to": "app/capture",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "L2TelemetryPro-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "createDesktopShortcut": true,
+      "shortcutName": "L2 Telemetry Pro"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "NMENENDE",
+        "repo": "L2-Telemetry-Releases",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
