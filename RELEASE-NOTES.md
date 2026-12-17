@@ -11,3 +11,5 @@ Captura real integrada al launcher medieval. Actualizaciones al iniciar; skills 
 0.15.11 conserva la evidencia de vida/muerte más reciente en la sesión: recuperar HP reemplaza una muerte anterior, incluso al pausar o restaurar el panel.
 
 0.15.12 corrige la geometría de las ocho filas de party: nombres completos sin recortar el margen de captura, acuerdo de dos umbrales OCR y confirmación entre capturas.
+
+0.15.13 agrega una señal visual breve de combate cuando la cola AOE atrasa los totales. Solo responde a líneas nuevas de daño del propio personaje; no suma eventos ni cantidades a la sesión. El indicador distingue esta señal de la lectura cronológica.
