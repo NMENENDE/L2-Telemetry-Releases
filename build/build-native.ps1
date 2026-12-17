@@ -13,3 +13,10 @@ $testExe=Join-Path $root 'tests/PartyChecks.exe'
 if($LASTEXITCODE -ne 0){throw 'Falló la compilación de pruebas'}
 & $testExe
 if($LASTEXITCODE -ne 0){throw 'Fallaron las pruebas de party'}
+$runtimeTest=Join-Path $root 'tests/RuntimeChecks.cs'
+$runtimeTestExe=Join-Path $dest 'RuntimeChecks.exe'
+& $csc /nologo /platform:x64 "/out:$runtimeTestExe" /reference:System.Drawing.dll "/reference:$dest/Tesseract.dll" $runtimeTest
+if($LASTEXITCODE -ne 0){throw 'Falló la compilación de prueba OCR'}
+& $runtimeTestExe
+if($LASTEXITCODE -ne 0){throw 'El runtime OCR no pudo cargar o reconocer texto'}
+Remove-Item -LiteralPath $runtimeTestExe

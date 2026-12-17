@@ -1,20 +1,4 @@
 {
-  "native-runtime/licenses/LICENSE-leptonica.txt": {
-    "size": 1521,
-    "sha256": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806"
-  },
-  "native-runtime/licenses/LICENSE-tessdata.txt": {
-    "size": 11358,
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-  },
-  "native-runtime/licenses/LICENSE-tesseract.txt": {
-    "size": 11358,
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-  },
-  "native-runtime/licenses/LICENSE-wrapper.txt": {
-    "size": 11358,
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-  },
   "native-runtime/tessdata/eng.traineddata": {
     "size": 4113088,
     "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
