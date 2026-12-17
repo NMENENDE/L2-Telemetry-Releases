@@ -37,6 +37,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Test JavaScript
         run: |
+          node tests/test-life-state.cjs
           node tests/test-capture-host.cjs
           node tests/test-updater.cjs
           node tests/test-activity.cjs
@@ -60,3 +61,4 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
           gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
+

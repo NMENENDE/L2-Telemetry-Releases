@@ -5,3 +5,5 @@ Captura real integrada al launcher medieval. Actualizaciones al iniciar; skills 
 0.15.8 conserva también el acceso directo de Belegost apuntando a la instalación con actualizaciones automáticas.
 
 0.15.9: Reanudar vuelve a iniciar el motor si se cerró. Reconexión limitada ante salidas inesperadas, aviso de estado real y registro de diagnóstico del motor.
+
+0.15.10: Combat Pulse confirma y conserva DEAD con evidencia del propio personaje, limpia el estado al revivir y lee CP/HP/MP por separado de la cola del chat AOE. Corrección del recorte numérico del HUD.
