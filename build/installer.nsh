@@ -11,3 +11,7 @@ migration_failed:
   Abort
 migration_done:
 !macroend
+
+!macro customInstall
+  CreateShortCut "$DESKTOP\L2 Telemetry Pro — Belegost.lnk" "$INSTDIR\L2 Telemetry Pro.exe" "" "$INSTDIR\L2 Telemetry Pro.exe" 0
+!macroend
