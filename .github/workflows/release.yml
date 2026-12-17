@@ -28,6 +28,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Withdraw incomplete 0.15.6 package
+        shell: pwsh
+        run: |
+          gh release edit v0.15.6 --draft=true --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Could not withdraw incomplete package' }
       - name: Install build dependencies
         run: npm install --no-audit --no-fund
       - name: Test JavaScript
