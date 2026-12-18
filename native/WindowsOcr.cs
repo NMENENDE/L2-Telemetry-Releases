@@ -1,0 +1,18 @@
+using System;using System.IO;using System.Linq;using System.Drawing;using System.Drawing.Imaging;using System.Runtime.InteropServices;using System.Reflection;using System.Collections.Generic;using System.Threading;using System.Threading.Tasks;using Windows.Media.Ocr;using Windows.Globalization;using Windows.Storage.Streams;using Windows.Graphics.Imaging;
+namespace L2Telemetry {
+ public sealed class OcrClient:IDisposable{
+  OcrEngine engine;readonly SemaphoreSlim gate=new SemaphoreSlim(1,1);public string Language="";
+  static readonly MethodInfo bridge=Assembly.Load("System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089").GetType("System.WindowsRuntimeSystemExtensions").GetMethods().First(m=>m.Name=="AsTask"&&m.IsGenericMethod&&m.GetParameters().Length==1&&m.GetParameters()[0].ParameterType.Name=="IAsyncOperation`1");
+  static Task<T> Wait<T>(object operation){return (Task<T>)bridge.MakeGenericMethod(typeof(T)).Invoke(null,new[]{operation});}
+  public static Size OcrSize(int width,int height){double scale=Math.Min(1d,2000d/Math.Max(width,height));return new Size(Math.Max(1,(int)(width*scale)),Math.Max(1,(int)(height*scale)));}
+  public Task Start(){engine=OcrEngine.TryCreateFromLanguage(new Language("en-US"))??OcrEngine.TryCreateFromUserProfileLanguages();if(engine==null)throw new InvalidOperationException("Windows no tiene un idioma OCR instalado.");Language=engine.RecognizerLanguage.LanguageTag;return Task.FromResult(0);}
+  sealed class Word {public string Text;public double X,H,Cy;}
+  sealed class Row {public double H,Cy;public List<Word> Words=new List<Word>();}
+  static string[] Group(OcrResult result){var words=result.Lines.SelectMany(l=>l.Words).Select(w=>new Word{Text=w.Text,X=w.BoundingRect.X,H=w.BoundingRect.Height,Cy=w.BoundingRect.Y+w.BoundingRect.Height/2}).OrderBy(w=>w.Cy).ThenBy(w=>w.X);var rows=new List<Row>();foreach(var word in words){var row=rows.FirstOrDefault(r=>Math.Abs(r.Cy-word.Cy)<Math.Max(r.H,word.H)*.45);if(row==null){row=new Row{Cy=word.Cy,H=word.H};rows.Add(row);}row.Words.Add(word);}return rows.OrderBy(r=>r.Cy).Select(r=>String.Join(" ",r.Words.OrderBy(w=>w.X).Select(w=>w.Text))).ToArray();}
+  public async Task<OcrResponse> Recognize(Bitmap bitmap){var safe=OcrClient.OcrSize(bitmap.Width,bitmap.Height);if(safe.Width!=bitmap.Width||safe.Height!=bitmap.Height){using(var resized=new Bitmap(safe.Width,safe.Height)){using(var g=Graphics.FromImage(resized)){g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.DrawImage(bitmap,new Rectangle(Point.Empty,safe));}return await Recognize(resized);}}
+   await gate.WaitAsync();try{if(engine==null)throw new InvalidOperationException("El OCR no está iniciado.");var bits=bitmap.LockBits(new Rectangle(0,0,bitmap.Width,bitmap.Height),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);byte[] bytes=new byte[bitmap.Width*bitmap.Height*4];try{for(int y=0;y<bitmap.Height;y++)Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),bytes,y*bitmap.Width*4,bitmap.Width*4);}finally{bitmap.UnlockBits(bits);}
+    using(var writer=new DataWriter()){writer.WriteBytes(bytes);using(var software=SoftwareBitmap.CreateCopyFromBuffer(writer.DetachBuffer(),BitmapPixelFormat.Bgra8,bitmap.Width,bitmap.Height,BitmapAlphaMode.Premultiplied)){var operation=engine.RecognizeAsync(software);var task=Wait<OcrResult>(operation);if(await Task.WhenAny(task,Task.Delay(15000))!=task){operation.Cancel();throw new TimeoutException("Windows OCR no respondió en 15 segundos.");}var result=await task;return new OcrResponse{Lines=Group(result),Language=Language};}}
+   }finally{gate.Release();}}
+  public void Dispose(){engine=null;}
+ }
+}

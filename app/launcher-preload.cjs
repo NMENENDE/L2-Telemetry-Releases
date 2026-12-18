@@ -1,1 +1,0 @@
-const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('launcher',{start:()=>ipcRenderer.send('launcher:start'),cancel:()=>ipcRenderer.send('launcher:cancel'),onStatus:fn=>ipcRenderer.on('launcher:status',(_e,s)=>fn(s))});

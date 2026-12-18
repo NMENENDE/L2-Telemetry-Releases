@@ -1,11 +1,11 @@
 # L2 Telemetry Pro
 
-Canal gratuito de distribución para Windows x64. Las versiones estables incluyen el instalador NSIS, su blockmap y latest.yml para electron-updater.
+Aplicación de Windows x64 que integra el dashboard, Windows OCR y el motor de captura visual de LU4 en un único ejecutable. La interfaz usa Microsoft Edge WebView2, sin otra aplicación de telemetría ni un proceso OCR PowerShell.
 
-La compilación pública no incluye sesiones, configuración del jugador ni capturas. Los datos locales se guardan en %APPDATA%/L2 Telemetry Pro/captura.
+El instalador gratuito se publica en Releases y la aplicación busca actualizaciones al iniciar. Conserva los datos locales en `%APPDATA%\L2 Telemetry Pro\captura`. Requiere Windows con OCR instalado, .NET Framework 4.8 y WebView2 Runtime.
 
-## Compilación
+La captura lee las regiones visibles de LU4 cuando está en primer plano. No modifica el juego ni automatiza acciones. Las capturas pendientes se procesan en orden; los bloques sin continuidad segura quedan registrados para revisión. El historial completo tiene checkpoints periódicos y un registro incremental entre ellos.
 
-En Windows: npm install; powershell -File build/build-native.ps1; node tests/test-updater.cjs; node tests/test-activity.cjs; npx electron-builder --win nsis --x64 --publish never.
+Para compilar en Windows: `./build/build-unified.ps1`; para verificar el motor: `./build/test-unified.ps1`. El SDK WebView2 se descarga desde NuGet con versión y checksum fijados. `npm install` y `npx electron-builder --prepackaged desktop --win nsis --x64 --publish never` generan el instalador NSIS; electron-builder se usa únicamente como herramienta de empaquetado.
 
-La distribución no utiliza certificados comerciales de firma. Windows puede solicitar confirmación al ejecutar un instalador sin firma. No se modifica la configuración de seguridad.
+Los archivos de distribución no incluyen sesiones, configuración, capturas ni datos de jugadores.

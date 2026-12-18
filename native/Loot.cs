@@ -24,7 +24,8 @@ namespace L2Telemetry {
    return ev;
   }
   public static string ResolveName(string raw,string[] roster){var exact=roster.FirstOrDefault(n=>String.Equals(n,raw,StringComparison.OrdinalIgnoreCase));if(exact!=null)return exact;if(raw.Length<5)return null;var matches=roster.Where(n=>n.Length>=raw.Length&&n.Length-raw.Length<=2&&n.EndsWith(raw,StringComparison.OrdinalIgnoreCase)).ToArray();return matches.Length==1?matches[0]:null;}
-  static void SetItem(GameEvent ev,string raw){var m=Regex.Match(raw.Trim().TrimEnd('.',',','„'),@"^(?:(\d[\d,]*)\s+)?(.+)$");if(!m.Success)return;ev.Value=m.Groups[1].Success?Parser.Number(m.Groups[1].Value):1;ev.Name=m.Groups[2].Value.Trim();}
+  public static string NormalizeItem(string raw){return Regex.Replace((raw??"").Trim(),@"\s+by using Sweeper[.,„]*$","",RegexOptions.IgnoreCase).TrimEnd('.',',','„');}
+  static void SetItem(GameEvent ev,string raw){raw=NormalizeItem(raw);var m=Regex.Match(raw.Trim().TrimEnd('.',',','„'),@"^(?:(\d[\d,]*)\s+)?(.+)$");if(!m.Success)return;ev.Value=m.Groups[1].Success?Parser.Number(m.Groups[1].Value):1;ev.Name=m.Groups[2].Value.Trim();}
   public static IEnumerable<GameEvent> Items(Session s){return s==null?Enumerable.Empty<GameEvent>():s.Events.Where(x=>x.Kind=="drop"||x.Kind=="party_drop");}
  }
  public partial class MainForm {

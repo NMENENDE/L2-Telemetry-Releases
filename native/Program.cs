@@ -9,11 +9,17 @@ using System.Web.Script.Serialization;
 
 namespace L2Telemetry {
  static class Program {
+  public static bool UiSmoke;
   [STAThread] static void Main(string[] args){
-   Native.SetProcessDPIAware();string data=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"..\..\..\datos-live"));for(int i=0;i<args.Length-1;i++)if(args[i]=="--data")data=Path.GetFullPath(args[i+1]);
+   UiSmoke=args.Contains("--ui-smoke");
+   System.Text.RegularExpressions.Regex.CacheSize=512;Native.SetProcessDPIAware();string data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"L2 Telemetry Pro","captura");for(int i=0;i<args.Length-1;i++)if(args[i]=="--data")data=Path.GetFullPath(args[i+1]);
    if(args.Contains("--self-test")){try{string fixture=null;for(int i=0;i<args.Length-1;i++)if(args[i]=="--fixture")fixture=args[i+1];Directory.CreateDirectory(data);SelfTest.Run(data,fixture).GetAwaiter().GetResult();}catch(Exception ex){Directory.CreateDirectory(data);File.WriteAllText(Path.Combine(data,"self-test-error.txt"),ex.ToString());Environment.ExitCode=1;}return;}
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-   try{Application.Run(new MainForm(data));}catch(Exception ex){MessageBox.Show(ex.ToString(),"L2 Telemetry · Error de inicio",MessageBoxButtons.OK,MessageBoxIcon.Error);}
+   try{
+    bool first;string identity="Local\\L2TelemetryPro.Unified."+String.Concat(System.Security.Cryptography.SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes(data.ToUpperInvariant())).Take(8).Select(b=>b.ToString("x2")));string installer=null;
+    using(var mutex=new System.Threading.Mutex(true,identity,out first)){if(!first)return;foreach(string control in new[]{"stop.capture","pause.capture"}){string flag=Path.Combine(data,control);if(File.Exists(flag))File.Delete(flag);}using(var form=new MainForm(data)){Application.Run(form);installer=form.PendingInstaller;}}
+    if(installer!=null)System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installer,"/S --force-run"){UseShellExecute=false,CreateNoWindow=true});
+   }catch(Exception ex){MessageBox.Show(ex.ToString(),"L2 Telemetry · Error de inicio",MessageBoxButtons.OK,MessageBoxIcon.Error);}
   }
  }
  static class SelfTest {

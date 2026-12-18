@@ -1,0 +1,13 @@
+using System;using System.IO;using System.Linq;using L2Telemetry;
+class JournalChecks {
+ static void Check(bool value,string name){if(!value)throw new Exception(name);Console.WriteLine("PASS "+name);}
+ static void Main(string[] args){string root=args[0];Directory.CreateDirectory(root);var s=new Session{Id="20261218-000001-001",Player="Belegost"};var journal=new CaptureJournal(root);var a=Parser.Parse("You have earned 685 adena.");Check(a.Kind=="adena_in"&&a.Value==685,"earned adena parsed");Check(Parser.Parse("Other has earned 685 adena.").Kind=="unknown","other earned adena excluded");
+  var prefixed=Parser.Parse("ou have earned 1,251 adena.");Check(prefixed.Kind=="adena_in"&&prefixed.Value==1251,"earned prefix and grouping preserved");
+  var drop=Parser.Parse("You have obtained Asofe by using Sweeper.");LootReader.Enrich(drop,"Belegost",new string[0],false);Check(drop.Name=="Asofe"&&drop.Value==1,"sweeper item normalized without quantity change");
+  s.Events.Add(a);s.Frames=1;s.LastSourceAt="2026-12-18T00:00:01Z";s.LastLines=new[]{"You have earned 685 adena."};journal.Append(s,s.LastLines,0,0);
+  s.Events.Add(Parser.Parse("You have earned 685 adena."));s.Frames=2;s.LastSourceAt="2026-12-18T00:00:02Z";s.LastLines=new[]{"You have earned 685 adena.","You have earned 685 adena."};journal.Append(s,s.LastLines,1,0);
+  var restored=new Session{Id=s.Id,Player=s.Player};var lines=journal.Recover(restored);Check(restored.Total("adena_in")==1370&&restored.Events.Count==2,"two equal legitimate rewards recovered once each");Check(lines.Length==2&&restored.Frames==2,"baseline and frame checkpoint recovered");journal.Recover(restored);Check(restored.Total("adena_in")==1370&&restored.Events.Count==2,"journal replay is idempotent");
+  File.AppendAllText(Path.Combine(root,"journal",s.Id+".jsonl"),"{broken");journal.Recover(restored);Check(restored.Events.Count==2,"incomplete last record does not duplicate rewards");journal.Checkpoint(restored);Check(new FileInfo(Path.Combine(root,"journal",s.Id+".jsonl")).Length==0,"journal clears only after checkpoint");
+  var repair=new Session();repair.Events.Add(new GameEvent{Kind="unknown",Text="ou have earned 685 adena.",Value=0});repair.Events.Add(new GameEvent{Kind="drop",Name="Asofe by using Sweeper",Value=2});int before=repair.Events.Count;var first=SessionRepair.Apply(repair);var second=SessionRepair.Apply(repair);Check(first.AdenaEvents==1&&first.AdenaValue==685&&first.ItemNames==1,"stored exact rewards repaired");Check(second.AdenaEvents==0&&second.ItemNames==0&&repair.Events.Count==before&&repair.Events[1].Value==2,"repair never appends or repeats rewards");
+ }
+}

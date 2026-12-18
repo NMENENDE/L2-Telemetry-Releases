@@ -2,14 +2,7 @@ name: Build and publish Windows
 on:
   push:
     branches: [main]
-    paths:
-      - 'app/**'
-      - 'native/**'
-      - 'native-runtime/**'
-      - 'build/**'
-      - 'tests/**'
-      - 'package.json'
-      - '.github/workflows/release.yml'
+    paths: ['app/**','native/**','native-runtime/**','build/**','tests/**','package.json','.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -28,26 +21,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Withdraw incomplete 0.15.6 package
-        shell: pwsh
-        run: |
-          gh release edit v0.15.6 --draft=true --repo $env:GITHUB_REPOSITORY
-          if ($LASTEXITCODE -ne 0) { throw 'Could not withdraw incomplete package' }
-      - name: Install build dependencies
+      - name: Install packaging dependencies
         run: npm install --no-audit --no-fund
-      - name: Test JavaScript
+      - name: Test dashboard
         run: |
           node tests/test-fast-combat.cjs
           node tests/test-life-state.cjs
-          node tests/test-capture-host.cjs
-          node tests/test-updater.cjs
           node tests/test-activity.cjs
           node build/check-package.cjs
-      - name: Compile capture and test party
+      - name: Compile integrated application
         shell: pwsh
-        run: ./build/build-native.ps1
-      - name: Build installer
-        run: npx electron-builder --win nsis --x64 --publish never
+        run: ./build/build-unified.ps1
+      - name: Test native engine and recovery
+        shell: pwsh
+        run: ./build/test-unified.ps1
+      - name: Build single application installer
+        run: npx electron-builder --prepackaged desktop --win nsis --x64 --publish never
       - name: Verify update manifest
         run: node build/verify-release.cjs
       - name: Publish complete stable release
@@ -56,11 +45,9 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = "v$version"
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; bump package version before publishing." }
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; bump version." }
           $assets = Get-ChildItem dist -File | Where-Object { $_.Name -match '\.exe$|\.blockmap$|^latest\.yml$' } | Select-Object -ExpandProperty FullName
           gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "L2 Telemetry Pro $version" --notes-file RELEASE-NOTES.md --draft
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
           gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
-
-

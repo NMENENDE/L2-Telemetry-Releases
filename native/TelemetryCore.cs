@@ -15,7 +15,7 @@ namespace L2Telemetry {
    text=Regex.Replace(text,@"([»><«])\s+(?=[»><«])","$1");
    if((m=Regex.Match(text,@"^(.+?)\s*[»>]{2,}\s*(.+?)\s*[»>]{2,}\s*(\d+)\s*$")).Success){e.Kind="damage_out";e.Actor=m.Groups[1].Value.Trim();e.Target=m.Groups[2].Value.Trim();e.Value=Number(m.Groups[3].Value);}
    else if((m=Regex.Match(text,@"^(\d+)\s*[«<]{2,}\s*(.+?)\s*[«<]{2,}\s*(.+)$")).Success){e.Kind="damage_in";e.Actor=m.Groups[3].Value.Trim();e.Target=m.Groups[2].Value.Trim();e.Value=Number(m.Groups[1].Value);}
-   else if((m=Regex.Match(text,@"^You have obtained ([\d,]+) adena\.?$",RegexOptions.IgnoreCase)).Success){e.Kind="adena_in";e.Value=Number(m.Groups[1].Value);}
+   else if((m=Regex.Match(text,@"^You have (?:obtained|earned) ([\d,]+) adena\.?$",RegexOptions.IgnoreCase)).Success){e.Kind="adena_in";e.Value=Number(m.Groups[1].Value);}
    else if((m=Regex.Match(text,@"^(?:You have spent |You paid )([\d,]+) adena\.?$",RegexOptions.IgnoreCase)).Success){e.Kind="adena_out";e.Value=Number(m.Groups[1].Value);}
    else if((m=Regex.Match(text,@"^([\d,]+) adena (?:(?:has|have) )?disappeared\.?$",RegexOptions.IgnoreCase)).Success){e.Kind="adena_out";e.Value=Number(m.Groups[1].Value);}
    else if((m=Regex.Match(text,@"^You have acquired ([\d,]+) XP and ([\d,]+) SP\.?$",RegexOptions.IgnoreCase)).Success){e.Kind="xp";e.Value=Number(m.Groups[1].Value);e.Sp=Number(m.Groups[2].Value);}
@@ -102,6 +102,7 @@ namespace L2Telemetry {
   }
  }
  public class Session {
+ public string ProcessStarted {get;set;}public string[] LastLines {get;set;}
  public LifeReading Life {get;set;}
  public string[] PartyMembers {get;set;} public string PartyAt {get;set;}
  public double ObservedSeconds {get;set;}

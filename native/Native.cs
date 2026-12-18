@@ -48,24 +48,6 @@ namespace L2Telemetry {
   public static void PrepareMoney(Bitmap bitmap){var data=bitmap.LockBits(new Rectangle(0,0,bitmap.Width,bitmap.Height),ImageLockMode.ReadWrite,PixelFormat.Format32bppArgb);try{int length=data.Stride*data.Height;var bytes=new byte[length];Marshal.Copy(data.Scan0,bytes,0,length);for(int i=0;i<length;i+=4){byte v=(byte)(Math.Max(bytes[i],Math.Max(bytes[i+1],bytes[i+2]))>=140?0:255);bytes[i]=bytes[i+1]=bytes[i+2]=v;bytes[i+3]=255;}Marshal.Copy(bytes,0,data.Scan0,length);}finally{bitmap.UnlockBits(data);}}
  }
  public class OcrResponse { public string[] Lines;public string Language; }
- public class OcrClient : IDisposable {
-  Process process;JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=32*1024*1024};public string Language="";
-  public async Task Start(){
-   string script;using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("ocr-worker.ps1"))using(var reader=new StreamReader(stream,Encoding.UTF8))script=reader.ReadToEnd();
-   var info=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),@"WindowsPowerShell\v1.0\powershell.exe"),"-NoProfile -NonInteractive -EncodedCommand "+Convert.ToBase64String(Encoding.Unicode.GetBytes(script))){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=new UTF8Encoding(false),StandardErrorEncoding=new UTF8Encoding(false)};
-   process=Process.Start(info);process.ErrorDataReceived+=(s,e)=>{};process.BeginErrorReadLine();
-   var ready=await Read();if(!ready.ContainsKey("ready")||!(bool)ready["ready"])throw new InvalidOperationException(ready.ContainsKey("error")?(string)ready["error"]:"No se pudo iniciar el OCR de Windows.");Language=(string)ready["language"];
-  }
-  async Task<Dictionary<string,object>> Read(){var read=process.StandardOutput.ReadLineAsync();if(await Task.WhenAny(read,Task.Delay(15000))!=read){Dispose();throw new TimeoutException("Windows OCR no respondió en 15 segundos.");}string line=await read;if(line==null)throw new InvalidOperationException("El proceso OCR se cerró.");return json.Deserialize<Dictionary<string,object>>(line);}
-  public static Size OcrSize(int width,int height){double scale=Math.Min(1d,2000d/Math.Max(width,height));return new Size(Math.Max(1,(int)(width*scale)),Math.Max(1,(int)(height*scale)));}
-  public async Task<OcrResponse> Recognize(Bitmap bitmap){
-   var safe=OcrSize(bitmap.Width,bitmap.Height);if(safe.Width!=bitmap.Width||safe.Height!=bitmap.Height){using(var resized=new Bitmap(safe.Width,safe.Height)){using(var g=Graphics.FromImage(resized)){g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.DrawImage(bitmap,new Rectangle(Point.Empty,safe));}return await Recognize(resized);}}
-   using(var stream=new MemoryStream()){bitmap.Save(stream,ImageFormat.Png);await process.StandardInput.WriteLineAsync(json.Serialize(new {image=Convert.ToBase64String(stream.ToArray())}));await process.StandardInput.FlushAsync();}
-   var response=await Read();if(!response.ContainsKey("ok")||!(bool)response["ok"])throw new InvalidOperationException(response.ContainsKey("error")?(string)response["error"]:"Error OCR.");
-   var lines=new List<string>();foreach(var item in (System.Collections.IEnumerable)response["lines"]){var row=(Dictionary<string,object>)item;lines.Add((string)row["text"]);}return new OcrResponse {Lines=lines.ToArray(),Language=(string)response["language"]};
-  }
-  public void Dispose(){if(process!=null){try{process.StandardInput.Close();if(!process.HasExited&&!process.WaitForExit(500))process.Kill();}catch{}process.Dispose();process=null;}}
- }
  public class Store {
   public readonly string Root;JavaScriptSerializer json=new JavaScriptSerializer {MaxJsonLength=Int32.MaxValue,RecursionLimit=200};
   public Store(string path){Root=path;Directory.CreateDirectory(Path.Combine(Root,"sesiones"));}
